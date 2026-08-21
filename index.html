@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta property="og:title" content="حاسبة تسعير المشغولات اليدوية">
+<meta property="og:description" content="احسب سعر بيع حقائب اللؤلؤ والكروشيه وهامش ربحك بدقة.">
+<meta property="og:type" content="website">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>حاسبة تسعير المشغولات اليدوية</title>
+<meta name="description" content="حاسبة تسعير احترافية لحقائب اللؤلؤ والكروشيه والمشغولات اليدوية">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+<style>
+  :root{
+    --ink:#2B2430;
+    --rose:#C97B86;
+    --rose-deep:#A85C68;
+    --rose-tint:#F6E6E8;
+    --emerald:#4F7C6C;
+    --emerald-deep:#3A5F52;
+    --emerald-tint:#E4EDE8;
+    --gold:#C7A15A;
+    --slate:#6B7280;
+    --slate-deep:#475467;
+    --linen:#FBF6F1;
+    --card:#FFFFFF;
+    --card-alt:#F8F1EA;
+    --border:#E9DFD3;
+  }
+
+  *{ -webkit-tap-highlight-color: transparent; }
+
+  body{
+    background:
+      radial-gradient(circle at 8% 0%, rgba(201,123,134,0.08), transparent 42%),
+      radial-gradient(circle at 96% 18%, rgba(79,124,108,0.08), transparent 45%),
+      var(--linen);
+    color:var(--ink);
+    font-family:'IBM Plex Sans Arabic','Cairo',sans-serif;
+    min-height:100vh;
+  }
+
+  .font-display{ font-family:'Cairo','IBM Plex Sans Arabic',sans-serif; }
+
+  .tabular{ font-variant-numeric: tabular-nums; }
+
+  ::selection{ background:var(--rose-tint); color:var(--rose-deep); }
+
+  /* stitched divider — nods to crochet/macrame seams */
+  .stitch-line{
+    height:1px;
+    background-image: repeating-linear-gradient(to left, var(--border) 0 6px, transparent 6px 11px);
+  }
+
+  .card{
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:20px;
+    box-shadow: 0 1px 2px rgba(43,36,48,0.04), 0 10px 30px -18px rgba(43,36,48,0.18);
+  }
+
+  .field-label{
+    font-size:0.8rem;
+    font-weight:600;
+    color:var(--slate-deep);
+    display:flex; align-items:center; gap:6px;
+  }
+
+  .field-input{
+    width:100%;
+    background:var(--linen);
+    border:1.5px solid var(--border);
+    border-radius:12px;
+    padding:10px 14px;
+    font-size:0.95rem;
+    font-weight:600;
+    color:var(--ink);
+    transition: border-color .15s ease, box-shadow .15s ease, background .15s ease;
+  }
+  .field-input:focus{
+    outline:none;
+    border-color:var(--rose);
+    background:#fff;
+    box-shadow: 0 0 0 4px var(--rose-tint);
+  }
+
+  .field-select{
+    width:100%;
+    background:var(--linen);
+    border:1.5px solid var(--border);
+    border-radius:12px;
+    padding:10px 14px;
+    font-size:0.95rem;
+    font-weight:600;
+    color:var(--ink);
+  }
+  .field-select:focus{ outline:none; border-color:var(--rose); box-shadow: 0 0 0 4px var(--rose-tint); }
+
+  .accordion-btn{
+    display:flex; align-items:center; justify-content:space-between;
+    width:100%; padding:18px 20px; cursor:pointer; user-select:none;
+  }
+  .chevron{ transition: transform .25s ease; }
+  .accordion-btn[aria-expanded="false"] .chevron{ transform: rotate(180deg); }
+  .accordion-body{ overflow:hidden; transition: grid-template-rows .3s ease; display:grid; grid-template-rows:1fr; }
+  .accordion-body[data-collapsed="true"]{ grid-template-rows:0fr; }
+  .accordion-body > div{ overflow:hidden; }
+
+  .icon-badge{
+    width:38px; height:38px; border-radius:11px;
+    display:flex; align-items:center; justify-content:center;
+    flex-shrink:0;
+  }
+
+  .preset-chip{
+    border:1.5px solid var(--border);
+    background:#fff;
+    border-radius:999px;
+    padding:9px 16px;
+    font-size:0.82rem;
+    font-weight:700;
+    color:var(--slate-deep);
+    white-space:nowrap;
+    transition: all .15s ease;
+  }
+  .preset-chip:hover{ border-color:var(--rose); color:var(--rose-deep); background:var(--rose-tint); }
+  .preset-chip.active{ background:var(--ink); border-color:var(--ink); color:#fff; }
+
+  /* the price tag — signature element */
+  .price-tag{
+    position:relative;
+    background: linear-gradient(180deg, #fff 0%, var(--card-alt) 100%);
+    border:1.5px solid var(--border);
+    border-radius:22px;
+    padding:28px 26px 24px;
+  }
+  .price-tag::before{
+    content:"";
+    position:absolute;
+    top:-11px; left:50%; transform:translateX(50%);
+    width:22px; height:22px;
+    background:var(--linen);
+    border:1.5px solid var(--border);
+    border-radius:50%;
+  }
+  .price-tag::after{
+    content:"";
+    position:absolute;
+    top:-1px; left:50%; transform:translateX(50%);
+    width:8px; height:8px;
+    background:var(--card);
+    border:1.5px solid var(--border);
+    border-radius:50%;
+  }
+
+  .metric-row{
+    display:flex; align-items:baseline; justify-content:space-between;
+    padding:9px 0;
+  }
+  .metric-row + .metric-row{ border-top:1px dashed var(--border); }
+
+  .hero-price{
+    font-family:'Cairo',sans-serif;
+    font-weight:900;
+    letter-spacing:-0.02em;
+  }
+
+  input[type=range]{
+    -webkit-appearance:none; appearance:none;
+    width:100%; height:8px; border-radius:999px;
+    background: var(--border);
+    outline:none;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none; appearance:none;
+    width:22px; height:22px; border-radius:50%;
+    background: var(--rose);
+    border:3px solid #fff;
+    box-shadow:0 2px 8px rgba(169,92,104,0.45);
+    cursor:pointer;
+    margin-top:0;
+  }
+  input[type=range]::-moz-range-thumb{
+    width:22px; height:22px; border-radius:50%;
+    background: var(--rose);
+    border:3px solid #fff;
+    box-shadow:0 2px 8px rgba(169,92,104,0.45);
+    cursor:pointer;
+  }
+
+  .btn-primary{
+    background: linear-gradient(180deg, var(--rose) 0%, var(--rose-deep) 100%);
+    color:#fff; font-weight:700;
+    border-radius:14px;
+    padding:13px 20px;
+    box-shadow: 0 8px 18px -8px rgba(168,92,104,0.55);
+    transition: transform .12s ease, box-shadow .12s ease;
+  }
+  .btn-primary:hover{ transform:translateY(-1px); box-shadow:0 12px 22px -8px rgba(168,92,104,0.6); }
+  .btn-primary:active{ transform:translateY(0); }
+
+  .btn-secondary{
+    background:#fff; color:var(--emerald-deep); font-weight:700;
+    border:1.5px solid var(--emerald);
+    border-radius:14px; padding:13px 20px;
+  }
+  .btn-secondary:hover{ background:var(--emerald-tint); }
+
+  .legend-dot{ width:9px; height:9px; border-radius:3px; flex-shrink:0; }
+
+  @media (max-width:1023px){
+    .sticky-summary{ position:static; }
+  }
+  @media (min-width:1024px){
+    .sticky-summary{ position:sticky; top:20px; }
+  }
+
+  .toast{
+    position:fixed; bottom:22px; left:50%; transform:translateX(-50%) translateY(20px);
+    background:var(--ink); color:#fff; font-weight:600; font-size:0.85rem;
+    padding:12px 22px; border-radius:999px; opacity:0; pointer-events:none;
+    transition: opacity .25s ease, transform .25s ease; z-index:100;
+    box-shadow:0 10px 30px -10px rgba(0,0,0,0.4);
+  }
+  .toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+
+  @media print{
+    body *{ visibility:hidden; }
+    #printArea, #printArea *{ visibility:visible; }
+    #printArea{ position:absolute; top:0; right:0; width:100%; }
+  }
+</style>
+</head>
+<body class="antialiased">
+
+<div class="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
+
+  <!-- Header -->
+  <header class="flex items-start justify-between gap-4 mb-7">
+    <div class="flex items-center gap-3">
+      <div class="icon-badge" style="background:var(--rose-tint)">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--rose-deep)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8h12l-1.5 12.5a2 2 0 0 1-2 1.5H9.5a2 2 0 0 1-2-1.5L6 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/><circle cx="9.5" cy="12" r="0.8" fill="var(--rose-deep)"/><circle cx="14.5" cy="12" r="0.8" fill="var(--rose-deep)"/><circle cx="12" cy="14.5" r="0.8" fill="var(--rose-deep)"/></svg>
+      </div>
+      <div>
+        <h1 class="font-display font-extrabold text-xl sm:text-2xl leading-tight">حاسبة تسعير المشغولات اليدوية</h1>
+        <p class="text-xs sm:text-sm text-slate-500 mt-0.5">لحقائب اللؤلؤ والكروشيه والخرز — من التكلفة إلى السعر العادل</p>
+      </div>
+    </div>
+    <button id="resetBtn" title="بدء تسعير جديد" class="hidden sm:flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-rose-700 border border-[var(--border)] bg-white rounded-full px-3.5 py-2 transition-colors">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
+      تسعير جديد
+    </button>
+  </header>
+
+  <!-- Presets -->
+  <div class="mb-6">
+    <p class="field-label mb-2.5">⚡ نماذج جاهزة للبدء السريع</p>
+    <div class="flex gap-2 overflow-x-auto pb-1" id="presetRow">
+      <button class="preset-chip" data-preset="pearl">🫧 حقيبة لؤلؤ كلاسيك</button>
+      <button class="preset-chip" data-preset="crochet">🧶 حقيبة ميني كروشيه</button>
+      <button class="preset-chip" data-preset="beads">💎 حقيبة خرز فاخرة</button>
+      <button class="preset-chip" data-preset="custom">✏️ مخصص</button>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-[1fr_1.55fr] gap-5 items-start">
+
+    <!-- ============= SUMMARY (price tag) ============= -->
+    <div class="sticky-summary flex flex-col gap-5 order-1 lg:order-1" id="printArea">
+
+      <div class="price-tag" id="tagCard">
+        <div class="text-center mb-1">
+          <span class="text-xs font-bold tracking-wide text-slate-400">سعر البيع المقترح</span>
+        </div>
+        <div class="text-center mb-4">
+          <span class="hero-price text-4xl sm:text-5xl tabular" style="color:var(--ink)" id="outRetail">٠٫٠٠</span>
+          <span class="text-sm font-bold text-slate-400 mr-1">ر.س</span>
+        </div>
+
+        <div class="stitch-line mb-4"></div>
+
+        <div class="metric-row">
+          <span class="text-sm font-semibold text-slate-500 flex items-center gap-1.5">
+            <span class="legend-dot" style="background:var(--slate-deep)"></span> إجمالي التكلفة الفعلية
+          </span>
+          <span class="font-bold tabular" id="outCP">٠٫٠٠ ر.س</span>
+        </div>
+        <div class="metric-row">
+          <span class="text-sm font-semibold text-slate-500 flex items-center gap-1.5">
+            <span class="legend-dot" style="background:var(--gold)"></span> أجر يدك المستحق
+          </span>
+          <span class="font-bold tabular" id="outLabor">٠٫٠٠ ر.س</span>
+        </div>
+        <div class="metric-row">
+          <span class="text-sm font-semibold text-slate-500 flex items-center gap-1.5">
+            <span class="legend-dot" style="background:var(--emerald)"></span> سعر الجملة المقترح
+          </span>
+          <span class="font-bold tabular" id="outWholesale">٠٫٠٠ ر.س</span>
+        </div>
+        <div class="metric-row">
+          <span class="text-sm font-semibold flex items-center gap-1.5" style="color:var(--emerald-deep)">
+            <span class="legend-dot" style="background:var(--rose)"></span> صافي الربح للمشروع
+          </span>
+          <span class="font-extrabold tabular" style="color:var(--emerald-deep)" id="outProfit">٠٫٠٠ ر.س</span>
+        </div>
+
+        <div class="stitch-line my-4"></div>
+
+        <div class="flex items-center justify-center gap-2 text-[11px] font-semibold text-slate-400">
+          <span id="tagProductName">منتج مخصص</span>
+          <span>·</span>
+          <span id="tagDate"></span>
+        </div>
+      </div>
+
+      <!-- Breakdown chart -->
+      <div class="card p-5">
+        <p class="font-display font-bold text-sm mb-3">التوزيع النسبي للسعر</p>
+        <div class="flex items-center gap-4">
+          <div class="relative w-28 h-28 flex-shrink-0">
+            <canvas id="donutChart"></canvas>
+            <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+              <span class="text-[10px] font-bold text-slate-400">الربح</span>
+              <span class="text-sm font-extrabold tabular" id="donutCenter">٠٪</span>
+            </div>
+          </div>
+          <div class="flex-1 flex flex-col gap-2 text-xs font-semibold" id="legendList"></div>
+        </div>
+      </div>
+
+      <!-- actions -->
+      <div class="flex gap-3">
+        <button id="exportBtn" class="btn-primary flex-1 flex items-center justify-center gap-2 text-sm">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v13"/><path d="m7 11 5 5 5-5"/><path d="M5 21h14"/></svg>
+          تصدير ملخص التسعير
+        </button>
+        <button id="printBtn" class="btn-secondary flex items-center justify-center gap-2 text-sm px-4">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v8H6z"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- ============= INPUT CARDS ============= -->
+    <div class="flex flex-col gap-4 order-2 lg:order-2">
+
+      <!-- Card 1: Raw materials -->
+      <section class="card overflow-hidden">
+        <button class="accordion-btn" data-target="acc1" aria-expanded="true">
+          <span class="flex items-center gap-3">
+            <span class="icon-badge" style="background:var(--rose-tint)">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--rose-deep)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="8" r="2.3"/><circle cx="13" cy="6" r="2.3"/><circle cx="17.5" cy="11" r="2.3"/><circle cx="9" cy="15" r="2.3"/><circle cx="15" cy="17.5" r="2.3"/></svg>
+            </span>
+            <span class="font-display font-bold text-[15px]">المواد الخام</span>
+          </span>
+          <svg class="chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--slate)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div class="accordion-body" id="acc1" data-collapsed="false">
+          <div class="px-5 pb-5 pt-1 flex flex-col gap-4">
+
+            <div>
+              <label class="field-label mb-1.5">نوع الحقيبة / اسم المنتج</label>
+              <select id="productType" class="field-select">
+                <option value="حقيبة لؤلؤ">حقيبة لؤلؤ</option>
+                <option value="حقيبة كروشيه">حقيبة كروشيه</option>
+                <option value="حقيبة خرز">حقيبة خرز</option>
+                <option value="مخصص">مخصص</option>
+              </select>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="field-label mb-1.5">تكلفة اللؤلؤ / الخيوط الأساسية</label>
+                <div class="relative">
+                  <input type="number" min="0" step="0.5" id="pearlCost" class="field-input" placeholder="٠">
+                  <span class="absolute left-3 top-1/2 -translate-y-1/2 text-[11px] font-bold text-slate-400">ر.س</span>
+                </div>
+              </div>
+              <div>
+                <label class="field-label mb-1.5">الملحقات والبطانة</label>
+                <div class="relative">
+                  <input type="number" min="0" step="0.5" id="accessoriesCost" class="field-input" placeholder="٠">
+                  <span class="absolute left-3 top-1/2 -translate-y-1/2 text-[11px] font-bold text-slate-400">ر.س</span>
+                </div>
+              </div>
+            </div>
+            <p class="text-[11px] text-slate-400 leading-relaxed">مثال: سلاسل، أقفال معدنية، أقمشة بطانة داخلية، خرز إضافي.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Card 2: Labor -->
+      <section class="card overflow-hidden">
+        <button class="accordion-btn" data-target="acc2" aria-expanded="true">
+          <span class="flex items-center gap-3">
+            <span class="icon-badge" style="background:var(--emerald-tint)">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--emerald-deep)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/></svg>
+            </span>
+            <span class="font-display font-bold text-[15px]">شغل اليد والوقت</span>
+          </span>
+          <svg class="chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--slate)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div class="accordion-body" id="acc2" data-collapsed="false">
+          <div class="px-5 pb-5 pt-1 flex flex-col gap-4">
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="field-label mb-1.5">ساعات العمل الفعلية</label>
+                <div class="relative">
+                  <input type="number" min="0" step="0.5" id="laborHours" class="field-input" placeholder="٠">
+                  <span class="absolute left-3 top-1/2 -translate-y-1/2 text-[11px] font-bold text-slate-400">ساعة</span>
+                </div>
+              </div>
+              <div>
+                <label class="field-label mb-1.5">أجر الساعة التقديري</label>
+                <div class="relative">
+                  <input type="number" min="0" step="1" id="hourlyRate" class="field-input" placeholder="٠">
+                  <span class="absolute left-3 top-1/2 -translate-y-1/2 text-[11px] font-bold text-slate-400">ر.س</span>
+                </div>
+              </div>
+            </div>
+            <div class="flex items-center justify-between rounded-xl px-4 py-3" style="background:var(--emerald-tint)">
+              <span class="text-xs font-bold" style="color:var(--emerald-deep)">قيمة وقتك في هذه القطعة</span>
+              <span class="font-extrabold tabular" style="color:var(--emerald-deep)" id="laborPreview">٠٫٠٠ ر.س</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Card 3: Overhead & packaging -->
+      <section class="card overflow-hidden">
+        <button class="accordion-btn" data-target="acc3" aria-expanded="true">
+          <span class="flex items-center gap-3">
+            <span class="icon-badge" style="background:#EFEAE0">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--slate-deep)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8l9 5 9-5Z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg>
+            </span>
+            <span class="font-display font-bold text-[15px]">التشغيل والتغليف</span>
+          </span>
+          <svg class="chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--slate)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div class="accordion-body" id="acc3" data-collapsed="false">
+          <div class="px-5 pb-5 pt-1 flex flex-col gap-4">
+            <div>
+              <label class="field-label mb-1.5">تكلفة التغليف (بوكس، كيس، كرت شكر)</label>
+              <div class="relative">
+                <input type="number" min="0" step="0.5" id="packagingCost" class="field-input" placeholder="٠">
+                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-[11px] font-bold text-slate-400">ر.س</span>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="field-label mb-1.5">رسوم المتجر وبوابات الدفع</label>
+                <div class="relative">
+                  <input type="number" min="0" max="30" step="0.5" id="platformFee" class="field-input" placeholder="٥">
+                  <span class="absolute left-3 top-1/2 -translate-y-1/2 text-[11px] font-bold text-slate-400">٪</span>
+                </div>
+              </div>
+              <div>
+                <label class="field-label mb-1.5">مصاريف شحن / تشغيل ثابتة</label>
+                <div class="relative">
+                  <input type="number" min="0" step="0.5" id="fixedOverhead" class="field-input" placeholder="٠">
+                  <span class="absolute left-3 top-1/2 -translate-y-1/2 text-[11px] font-bold text-slate-400">ر.س</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Card 4: Margin -->
+      <section class="card overflow-hidden">
+        <button class="accordion-btn" data-target="acc4" aria-expanded="true">
+          <span class="flex items-center gap-3">
+            <span class="icon-badge" style="background:var(--rose-tint)">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--rose-deep)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+            </span>
+            <span class="font-display font-bold text-[15px]">هامش الربح المستهدف</span>
+          </span>
+          <svg class="chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--slate)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div class="accordion-body" id="acc4" data-collapsed="false">
+          <div class="px-5 pb-5 pt-1 flex flex-col gap-4">
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <label class="field-label">نسبة هامش الربح للمشروع</label>
+                <span class="font-display font-extrabold text-lg tabular" style="color:var(--rose-deep)" id="marginValue">٣٠٪</span>
+              </div>
+              <input type="range" min="10" max="70" step="1" value="30" id="targetMargin">
+              <div class="flex justify-between text-[10px] font-bold text-slate-400 mt-1.5">
+                <span>١٠٪</span><span>٤٠٪</span><span>٧٠٪</span>
+              </div>
+            </div>
+            <div class="stitch-line"></div>
+            <div>
+              <label class="field-label mb-1.5">معامل سعر الجملة (الافتراضي ١٫٣٠×)</label>
+              <input type="number" min="1" step="0.05" id="wholesaleMultiplier" class="field-input" style="max-width:140px" placeholder="١٫٣٠">
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <p class="text-[11px] text-slate-400 leading-relaxed px-1">
+        يُحفظ آخر تسعير تلقائيًا على هذا الجهاز فقط. الأرقام تقديرية ولا تُغني عن مراجعة السوق المحلي.
+      </p>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  const $ = (id) => document.getElementById(id);
+
+  const fields = ['pearlCost','accessoriesCost','laborHours','hourlyRate','packagingCost','platformFee','fixedOverhead','targetMargin','wholesaleMultiplier'];
+
+  const PRESETS = {
+    pearl:  { productType:'حقيبة لؤلؤ',   pearlCost:120, accessoriesCost:40, laborHours:6,  hourlyRate:25, packagingCost:15, platformFee:5, fixedOverhead:10, targetMargin:35, wholesaleMultiplier:1.30 },
+    crochet:{ productType:'حقيبة كروشيه', pearlCost:35,  accessoriesCost:15, laborHours:3,  hourlyRate:20, packagingCost:8,  platformFee:5, fixedOverhead:5,  targetMargin:30, wholesaleMultiplier:1.30 },
+    beads:  { productType:'حقيبة خرز',    pearlCost:200, accessoriesCost:60, laborHours:10, hourlyRate:30, packagingCost:25, platformFee:5, fixedOverhead:15, targetMargin:40, wholesaleMultiplier:1.35 },
+    custom: { productType:'مخصص',         pearlCost:0,   accessoriesCost:0,  laborHours:0,  hourlyRate:0,  packagingCost:0,  platformFee:5, fixedOverhead:0,  targetMargin:30, wholesaleMultiplier:1.30 }
+  };
+
+  const numFmt = new Intl.NumberFormat('en-US', { minimumFractionDigits:2, maximumFractionDigits:2 });
+  const money = (n) => `${numFmt.format(isFinite(n) ? n : 0)} ر.س`;
+  const moneyBare = (n) => numFmt.format(isFinite(n) ? n : 0);
+
+  let donutChart = null;
+  let activePreset = null;
+
+  function getState(){
+    const s = {};
+    fields.forEach(f => { s[f] = parseFloat($(f).value); if(!isFinite(s[f]) || s[f] < 0) s[f] = 0; });
+    s.productType = $('productType').value;
+    // guard rails
+    if (s.platformFee > 60) s.platformFee = 60;
+    if (s.wholesaleMultiplier < 1) s.wholesaleMultiplier = 1;
+    return s;
+  }
+
+  function calculate(s){
+    const materials = s.pearlCost + s.accessoriesCost;
+    const packaging = s.packagingCost;
+    const directMaterial = materials + packaging;
+    const laborCost = s.laborHours * s.hourlyRate;
+    const CP = directMaterial + laborCost + s.fixedOverhead;
+
+    const feeRate = Math.min(s.platformFee, 90) / 100;
+    const marginRate = Math.min(s.targetMargin, 95) / 100;
+
+    const subtotal = CP / (1 - feeRate);
+    const SRP = subtotal / (1 - marginRate);
+    const platformFeeAmount = SRP * feeRate;
+    const netProfit = SRP - CP - platformFeeAmount;
+    const wholesalePrice = CP * s.wholesaleMultiplier;
+
+    // 4-bucket breakdown summing to SRP
+    const bMaterials = materials;
+    const bLabor = laborCost;
+    const bPackaging = packaging;
+    const bOther = Math.max(SRP - bMaterials - bLabor - bPackaging, 0); // overhead + fees + profit
+
+    return { materials, packaging, laborCost, CP, subtotal, SRP, platformFeeAmount, netProfit, wholesalePrice, bMaterials, bLabor, bPackaging, bOther };
+  }
+
+  function render(){
+    const s = getState();
+    const r = calculate(s);
+
+    $('outRetail').textContent = moneyBare(r.SRP);
+    $('outCP').textContent = money(r.CP);
+    $('outLabor').textContent = money(r.laborCost);
+    $('outWholesale').textContent = money(r.wholesalePrice);
+    $('outProfit').textContent = money(r.netProfit);
+    $('laborPreview').textContent = money(r.laborCost);
+    $('marginValue').textContent = `${s.targetMargin}٪`;
+    $('tagProductName').textContent = s.productType || 'منتج مخصص';
+
+    const profitPct = r.SRP > 0 ? Math.round((r.netProfit / r.SRP) * 100) : 0;
+    $('donutCenter').textContent = `${profitPct}٪`;
+
+    updateChart(r);
+    saveState(s);
+  }
+
+  // ---------- Donut chart ----------
+  function updateChart(r){
+    const data = [r.bMaterials, r.bLabor, r.bPackaging, r.bOther];
+    const total = data.reduce((a,b)=>a+b,0) || 1;
+    const colors = ['#C97B86', '#4F7C6C', '#C7A15A', '#5B6472'];
+    const labels = ['المواد', 'شغل اليد', 'التغليف', 'الأرباح والتشغيل'];
+
+    if (!donutChart){
+      const ctx = $('donutChart').getContext('2d');
+      donutChart = new Chart(ctx, {
+        type:'doughnut',
+        data:{ labels, datasets:[{ data, backgroundColor:colors, borderWidth:3, borderColor:'#ffffff' }] },
+        options:{
+          cutout:'72%',
+          plugins:{ legend:{ display:false }, tooltip:{ callbacks:{ label:(ctx)=> `${ctx.label}: ${moneyBare(ctx.raw)} ر.س` } } },
+          animation:{ duration:400 }
+        }
+      });
+    } else {
+      donutChart.data.datasets[0].data = data;
+      donutChart.update();
+    }
+
+    const legend = $('legendList');
+    legend.innerHTML = '';
+    labels.forEach((label, i) => {
+      const pct = Math.round((data[i]/total)*100);
+      const row = document.createElement('div');
+      row.className = 'flex items-center justify-between gap-2';
+      row.innerHTML = `<span class="flex items-center gap-1.5 text-slate-600"><span class="legend-dot" style="background:${colors[i]}"></span>${label}</span><span class="tabular text-slate-800">${pct}٪</span>`;
+      legend.appendChild(row);
+    });
+  }
+
+  // ---------- Accordion ----------
+  document.querySelectorAll('.accordion-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const body = $(btn.dataset.target);
+      const expanded = btn.getAttribute('aria-expanded') === 'true';
+      btn.setAttribute('aria-expanded', String(!expanded));
+      body.dataset.collapsed = String(expanded);
+    });
+  });
+
+  // ---------- Presets ----------
+  function applyPreset(key){
+    const p = PRESETS[key];
+    if (!p) return;
+    $('productType').value = p.productType;
+    fields.forEach(f => { if (f in p) $(f).value = p[f]; });
+    activePreset = key;
+    document.querySelectorAll('.preset-chip').forEach(c => c.classList.toggle('active', c.dataset.preset === key));
+    render();
+  }
+
+  document.querySelectorAll('.preset-chip').forEach(chip => {
+    chip.addEventListener('click', () => applyPreset(chip.dataset.preset));
+  });
+
+  $('resetBtn').addEventListener('click', () => { applyPreset('custom'); showToast('تم بدء تسعير جديد'); });
+
+  // ---------- Inputs wiring ----------
+  fields.forEach(f => $(f).addEventListener('input', () => { activePreset = null; document.querySelectorAll('.preset-chip').forEach(c=>c.classList.remove('active')); render(); }));
+  $('productType').addEventListener('change', render);
+
+  // ---------- localStorage persistence ----------
+  const STORAGE_KEY = 'bagPricingCalculator_v1';
+
+  function saveState(s){
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); } catch(e) { /* storage unavailable */ }
+  }
+
+  function loadState(){
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return false;
+      const s = JSON.parse(raw);
+      $('productType').value = s.productType || 'حقيبة لؤلؤ';
+      fields.forEach(f => { if (f in s) $(f).value = s[f]; });
+      return true;
+    } catch(e) { return false; }
+  }
+
+  // ---------- Toast ----------
+  let toastTimer = null;
+  function showToast(msg){
+    const t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 2400);
+  }
+
+  // ---------- Export as image ----------
+  $('exportBtn').addEventListener('click', async () => {
+    showToast('جارٍ تجهيز الصورة...');
+    try {
+      const node = $('printArea');
+      const canvas = await html2canvas(node, { backgroundColor:'#FBF6F1', scale:2 });
+      const link = document.createElement('a');
+      const name = ($('productType').value || 'تسعير').replace(/\s+/g,'-');
+      link.download = `تسعير-${name}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+      showToast('تم تنزيل ملخص التسعير ✓');
+    } catch(e) {
+      showToast('تعذّر التصدير، جرّب زر الطباعة');
+    }
+  });
+
+  $('printBtn').addEventListener('click', () => window.print());
+
+  // ---------- Date ----------
+  $('tagDate').textContent = new Intl.DateTimeFormat('ar-SA', { day:'numeric', month:'long', year:'numeric' }).format(new Date());
+
+  // ---------- Init ----------
+  const restored = loadState();
+  if (!restored) applyPreset('pearl'); else render();
+
+})();
+</script>
+</body>
+</html>
