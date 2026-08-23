@@ -591,8 +591,59 @@
   };
 
   const numFmt = new Intl.NumberFormat('en-US', { minimumFractionDigits:2, maximumFractionDigits:2 });
-  const money = (n) => `${numFmt.format(isFinite(n) ? n : 0)} ر.س`;
+
+  // ---------- Currency ----------
+  const MONETARY_FIELDS = ['pearlCost','accessoriesCost','hourlyRate','packagingCost','fixedOverhead'];
+  const SYMBOLS = { SAR:'ر.س', EGP:'ج.م', USD:'$' };
+  let RATES = { SAR:1, USD:0.2667, EGP:13.07 };
+  let currentCurrency = 'SAR';
+
+  const round2 = (n) => Math.round(n * 100) / 100;
+  const money = (n) => `${numFmt.format(isFinite(n) ? n : 0)} ${SYMBOLS[currentCurrency]}`;
   const moneyBare = (n) => numFmt.format(isFinite(n) ? n : 0);
+
+  function convertFromSAR(sarAmount, toCurrency){
+    return sarAmount * (RATES[toCurrency] / RATES.SAR);
+  }
+
+  function updateCurrencyLabels(){
+    document.querySelectorAll('.currency-unit').forEach(el => { el.textContent = SYMBOLS[currentCurrency]; });
+    document.querySelectorAll('#currencyRow .preset-chip').forEach(c => c.classList.toggle('active', c.dataset.currency === currentCurrency));
+  }
+
+  function switchCurrency(newCurrency){
+    if (!SYMBOLS[newCurrency] || newCurrency === currentCurrency) return;
+    MONETARY_FIELDS.forEach(f => {
+      const val = parseFloat($(f).value) || 0;
+      const inSAR = val / RATES[currentCurrency];
+      $(f).value = round2(inSAR * RATES[newCurrency]);
+    });
+    currentCurrency = newCurrency;
+    updateCurrencyLabels();
+    showToast(`تم التحويل إلى ${SYMBOLS[newCurrency]}`);
+    render();
+  }
+
+  async function fetchLiveRates(){
+    try {
+      const res = await fetch('https://api.exchangerate.host/latest?base=SAR&symbols=USD,EGP');
+      if (!res.ok) throw new Error('bad response');
+      const data = await res.json();
+      if (data && data.rates && data.rates.USD && data.rates.EGP){
+        RATES.USD = data.rates.USD;
+        RATES.EGP = data.rates.EGP;
+        $('ratesUpdatedLabel').textContent = 'أسعار الصرف: محدّثة الآن';
+      } else {
+        throw new Error('missing rates');
+      }
+    } catch(e){
+      $('ratesUpdatedLabel').textContent = 'أسعار الصرف: تقديرية (بدون اتصال)';
+    }
+  }
+
+  document.querySelectorAll('#currencyRow .preset-chip').forEach(chip => {
+    chip.addEventListener('click', () => switchCurrency(chip.dataset.currency));
+  });
 
   let donutChart = null;
   let activePreset = null;
@@ -601,7 +652,6 @@
     const s = {};
     fields.forEach(f => { s[f] = parseFloat($(f).value); if(!isFinite(s[f]) || s[f] < 0) s[f] = 0; });
     s.productType = $('productType').value;
-    // guard rails
     if (s.platformFee > 60) s.platformFee = 60;
     if (s.wholesaleMultiplier < 1) s.wholesaleMultiplier = 1;
     return s;
@@ -623,11 +673,10 @@
     const netProfit = SRP - CP - platformFeeAmount;
     const wholesalePrice = CP * s.wholesaleMultiplier;
 
-    // 4-bucket breakdown summing to SRP
     const bMaterials = materials;
     const bLabor = laborCost;
     const bPackaging = packaging;
-    const bOther = Math.max(SRP - bMaterials - bLabor - bPackaging, 0); // overhead + fees + profit
+    const bOther = Math.max(SRP - bMaterials - bLabor - bPackaging, 0);
 
     return { materials, packaging, laborCost, CP, subtotal, SRP, platformFeeAmount, netProfit, wholesalePrice, bMaterials, bLabor, bPackaging, bOther };
   }
@@ -652,7 +701,6 @@
     saveState(s);
   }
 
-  // ---------- Donut chart ----------
   function updateChart(r){
     const data = [r.bMaterials, r.bLabor, r.bPackaging, r.bOther];
     const total = data.reduce((a,b)=>a+b,0) || 1;
@@ -666,7 +714,7 @@
         data:{ labels, datasets:[{ data, backgroundColor:colors, borderWidth:3, borderColor:'#ffffff' }] },
         options:{
           cutout:'72%',
-          plugins:{ legend:{ display:false }, tooltip:{ callbacks:{ label:(ctx)=> `${ctx.label}: ${moneyBare(ctx.raw)} ر.س` } } },
+          plugins:{ legend:{ display:false }, tooltip:{ callbacks:{ label:(ctx)=> `${ctx.label}: ${money(ctx.raw)}` } } },
           animation:{ duration:400 }
         }
       });
@@ -686,7 +734,6 @@
     });
   }
 
-  // ---------- Accordion ----------
   document.querySelectorAll('.accordion-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       const body = $(btn.dataset.target);
@@ -696,32 +743,32 @@
     });
   });
 
-  // ---------- Presets ----------
   function applyPreset(key){
     const p = PRESETS[key];
     if (!p) return;
     $('productType').value = p.productType;
-    fields.forEach(f => { if (f in p) $(f).value = p[f]; });
+    fields.forEach(f => {
+      if (!(f in p)) return;
+      $(f).value = MONETARY_FIELDS.includes(f) ? round2(convertFromSAR(p[f], currentCurrency)) : p[f];
+    });
     activePreset = key;
-    document.querySelectorAll('.preset-chip').forEach(c => c.classList.toggle('active', c.dataset.preset === key));
+    document.querySelectorAll('#presetRow .preset-chip').forEach(c => c.classList.toggle('active', c.dataset.preset === key));
     render();
   }
 
-  document.querySelectorAll('.preset-chip').forEach(chip => {
+  document.querySelectorAll('#presetRow .preset-chip').forEach(chip => {
     chip.addEventListener('click', () => applyPreset(chip.dataset.preset));
   });
 
   $('resetBtn').addEventListener('click', () => { applyPreset('custom'); showToast('تم بدء تسعير جديد'); });
 
-  // ---------- Inputs wiring ----------
-  fields.forEach(f => $(f).addEventListener('input', () => { activePreset = null; document.querySelectorAll('.preset-chip').forEach(c=>c.classList.remove('active')); render(); }));
+  fields.forEach(f => $(f).addEventListener('input', () => { activePreset = null; document.querySelectorAll('#presetRow .preset-chip').forEach(c=>c.classList.remove('active')); render(); }));
   $('productType').addEventListener('change', render);
 
-  // ---------- localStorage persistence ----------
   const STORAGE_KEY = 'bagPricingCalculator_v1';
 
   function saveState(s){
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); } catch(e) { /* storage unavailable */ }
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...s, currency: currentCurrency })); } catch(e) { }
   }
 
   function loadState(){
@@ -729,13 +776,13 @@
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return false;
       const s = JSON.parse(raw);
+      currentCurrency = SYMBOLS[s.currency] ? s.currency : 'SAR';
       $('productType').value = s.productType || 'حقيبة لؤلؤ';
       fields.forEach(f => { if (f in s) $(f).value = s[f]; });
       return true;
     } catch(e) { return false; }
   }
 
-  // ---------- Toast ----------
   let toastTimer = null;
   function showToast(msg){
     const t = $('toast');
@@ -745,7 +792,6 @@
     toastTimer = setTimeout(() => t.classList.remove('show'), 2400);
   }
 
-  // ---------- Export as image ----------
   $('exportBtn').addEventListener('click', async () => {
     showToast('جارٍ تجهيز الصورة...');
     try {
@@ -764,12 +810,12 @@
 
   $('printBtn').addEventListener('click', () => window.print());
 
-  // ---------- Date ----------
   $('tagDate').textContent = new Intl.DateTimeFormat('ar-SA', { day:'numeric', month:'long', year:'numeric' }).format(new Date());
 
-  // ---------- Init ----------
   const restored = loadState();
+  updateCurrencyLabels();
   if (!restored) applyPreset('pearl'); else render();
+  fetchLiveRates();
 
 })();
 </script>
