@@ -285,52 +285,84 @@
   <div class="grid grid-cols-1 lg:grid-cols-[1fr_1.55fr] gap-5 items-start">
 
     <!-- ============= SUMMARY (price tag) ============= -->
-    <div class="sticky-summary flex flex-col gap-5 order-1 lg:order-1" id="printArea">
+    <div class="sticky-summary flex flex-col gap-5 order-1 lg:order-1">
+      <div id="printArea" class="flex flex-col gap-5">
 
-      <div class="price-tag" id="tagCard">
-        <div class="text-center mb-1">
-          <span class="text-xs font-bold tracking-wide text-slate-400">سعر البيع المقترح</span>
-        </div>
-        <div class="text-center mb-4">
-          <span class="hero-price text-4xl sm:text-5xl tabular" style="color:var(--ink)" id="outRetail">٠٫٠٠</span>
-          <span class="text-sm font-bold text-slate-400 mr-1">ر.س</span>
+        <div class="price-tag" id="tagCard">
+          <div class="text-center mb-1">
+            <span class="text-xs font-bold tracking-wide text-slate-400">سعر البيع المقترح</span>
+          </div>
+          <div class="text-center mb-4">
+            <span class="hero-price text-4xl sm:text-5xl tabular" style="color:var(--ink)" id="outRetail">٠٫٠٠</span>
+            <span class="text-sm font-bold text-slate-400 mr-1 currency-unit">ر.س</span>
+          </div>
+
+          <div class="stitch-line mb-4"></div>
+
+          <div class="metric-row">
+            <span class="text-sm font-semibold text-slate-500 flex items-center gap-1.5">
+              <span class="legend-dot" style="background:var(--slate-deep)"></span> إجمالي التكلفة الفعلية
+            </span>
+            <span class="font-bold tabular" id="outCP">٠٫٠٠ ر.س</span>
+          </div>
+          <div class="metric-row">
+            <span class="text-sm font-semibold text-slate-500 flex items-center gap-1.5">
+              <span class="legend-dot" style="background:var(--gold)"></span> أجر يدك المستحق
+            </span>
+            <span class="font-bold tabular" id="outLabor">٠٫٠٠ ر.س</span>
+          </div>
+          <div class="metric-row">
+            <span class="text-sm font-semibold text-slate-500 flex items-center gap-1.5">
+              <span class="legend-dot" style="background:var(--emerald)"></span> سعر الجملة المقترح
+            </span>
+            <span class="font-bold tabular" id="outWholesale">٠٫٠٠ ر.س</span>
+          </div>
+          <div class="metric-row">
+            <span class="text-sm font-semibold flex items-center gap-1.5" style="color:var(--emerald-deep)">
+              <span class="legend-dot" style="background:var(--rose)"></span> صافي الربح للمشروع
+            </span>
+            <span class="font-extrabold tabular" style="color:var(--emerald-deep)" id="outProfit">٠٫٠٠ ر.س</span>
+          </div>
+
+          <div class="stitch-line my-4"></div>
+
+          <div class="flex items-center justify-center gap-2 text-[11px] font-semibold text-slate-400">
+            <span id="tagProductName">منتج مخصص</span>
+            <span>·</span>
+            <span id="tagDate"></span>
+          </div>
         </div>
 
-        <div class="stitch-line mb-4"></div>
-
-        <div class="metric-row">
-          <span class="text-sm font-semibold text-slate-500 flex items-center gap-1.5">
-            <span class="legend-dot" style="background:var(--slate-deep)"></span> إجمالي التكلفة الفعلية
-          </span>
-          <span class="font-bold tabular" id="outCP">٠٫٠٠ ر.س</span>
-        </div>
-        <div class="metric-row">
-          <span class="text-sm font-semibold text-slate-500 flex items-center gap-1.5">
-            <span class="legend-dot" style="background:var(--gold)"></span> أجر يدك المستحق
-          </span>
-          <span class="font-bold tabular" id="outLabor">٠٫٠٠ ر.س</span>
-        </div>
-        <div class="metric-row">
-          <span class="text-sm font-semibold text-slate-500 flex items-center gap-1.5">
-            <span class="legend-dot" style="background:var(--emerald)"></span> سعر الجملة المقترح
-          </span>
-          <span class="font-bold tabular" id="outWholesale">٠٫٠٠ ر.س</span>
-        </div>
-        <div class="metric-row">
-          <span class="text-sm font-semibold flex items-center gap-1.5" style="color:var(--emerald-deep)">
-            <span class="legend-dot" style="background:var(--rose)"></span> صافي الربح للمشروع
-          </span>
-          <span class="font-extrabold tabular" style="color:var(--emerald-deep)" id="outProfit">٠٫٠٠ ر.س</span>
+        <!-- Breakdown chart -->
+        <div class="card p-5">
+          <p class="font-display font-bold text-sm mb-3">التوزيع النسبي للسعر</p>
+          <div class="flex items-center gap-4">
+            <div class="relative w-28 h-28 flex-shrink-0">
+              <canvas id="donutChart"></canvas>
+              <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                <span class="text-[10px] font-bold text-slate-400">الربح</span>
+                <span class="text-sm font-extrabold tabular" id="donutCenter">٠٪</span>
+              </div>
+            </div>
+            <div class="flex-1 flex flex-col gap-2 text-xs font-semibold" id="legendList"></div>
+          </div>
         </div>
 
-        <div class="stitch-line my-4"></div>
+      </div><!-- /#printArea -->
 
-        <div class="flex items-center justify-center gap-2 text-[11px] font-semibold text-slate-400">
-          <span id="tagProductName">منتج مخصص</span>
-          <span>·</span>
-          <span id="tagDate"></span>
-        </div>
+      <!-- actions -->
+      <div class="flex gap-3">
+        <button id="exportBtn" class="btn-primary flex-1 flex items-center justify-center gap-2 text-sm">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v13"/><path d="m7 11 5 5 5-5"/><path d="M5 21h14"/></svg>
+          تصدير ملخص التسعير
+        </button>
+        <button id="printBtn" class="btn-secondary flex items-center justify-center gap-2 text-sm px-4">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v8H6z"/></svg>
+        </button>
       </div>
+
+    </div>
+    <!-- /.sticky-summary -->
 
       <!-- Breakdown chart -->
       <div class="card p-5">
